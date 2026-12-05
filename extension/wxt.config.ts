@@ -17,7 +17,6 @@ export default defineConfig({
   manifest: {
     permissions: [
       "tabs",
-      "scripting",
       "downloads",
       "favicon",
       "history",

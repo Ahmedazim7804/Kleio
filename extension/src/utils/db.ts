@@ -30,7 +30,6 @@ interface TrackerDB extends DBSchema {
       "by-domain": string;
       "by-openedAt": number;
       "by-domain-time": [string, number];
-      "by-time": number;
     };
   };
   focusSpans: {
@@ -109,23 +108,38 @@ export async function updateVisit(
   await tx.done;
 }
 
-export async function createFocusSpan(
+export async function closeVisit(visitId: number, closedAt: number) {
+  await updateVisit(visitId, { closedAt });
+}
+
+export async function startSpan(
   visitId: number,
   domain: string,
   startedAt: number,
-  endedAt: number,
 ): Promise<number> {
   const db = await getDB();
   return db.add("focusSpans", {
     visitId,
     domain,
     startedAt,
-    endedAt,
+    endedAt: startedAt,
   });
 }
 
+export async function endSpan(spanId: number, endedAt: number): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction("focusSpans", "readwrite");
+  const span = await tx.store.get(spanId);
+  if (span) {
+    if (endedAt > span.startedAt) await tx.store.put({ ...span, endedAt });
+    else await tx.store.delete(spanId);
+  }
+  await tx.done;
+}
+
 export async function closeOrphanedVisits(
-  heartbeatTimestamp: number,
+  lastAlive: number,
+  keep: Set<number>,
 ): Promise<void> {
   const db = await getDB();
   const tx = db.transaction("visits", "readwrite");
@@ -133,10 +147,10 @@ export async function closeOrphanedVisits(
   let cursor = await tx.store.openCursor();
   while (cursor) {
     const visit = cursor.value;
-    if (visit.closedAt === null && visit.openedAt <= heartbeatTimestamp) {
+    if (visit.closedAt === null && !keep.has(visit.id!)) {
       await cursor.update({
         ...visit,
-        closedAt: heartbeatTimestamp,
+        closedAt: Math.max(visit.openedAt, lastAlive),
       });
     }
     cursor = await cursor.continue();
