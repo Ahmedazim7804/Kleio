@@ -24,6 +24,7 @@ export default defineConfig({
       "idle",
       "storage",
       "alarms",
+      "scripting",
     ],
     host_permissions: ["<all_urls>"],
   },

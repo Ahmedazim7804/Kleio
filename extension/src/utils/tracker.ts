@@ -1,6 +1,7 @@
 import {
   closeOrphanedVisits,
   closeVisit,
+  createScreenshot,
   createVisit,
   endSpan,
   startSpan,
@@ -19,7 +20,7 @@ type State = {
   focus: { visitId: number; spanId: number; extendedAt: number } | null;
 };
 
-const state = storage.defineItem<State>("session:state", {
+export const state = storage.defineItem<State>("session:state", {
   fallback: { tabs: {}, openedFrom: {}, fresh: {}, focus: null },
 });
 const lastAlive = storage.defineItem<number | null>("local:lastAlive", {
@@ -41,6 +42,14 @@ export async function noteTransition(tabId: number, transitionType: string) {
   const s = await state.getValue();
   s.fresh[tabId] = FRESH_TRANSITIONS.has(transitionType);
   await state.setValue(s);
+}
+
+async function takeScreenshot(windowId: number, visitId: number) {
+  const dataUrl = await browser.tabs
+    .captureVisibleTab(windowId, { format: "jpeg", quality: 80 })
+    .catch(() => null);
+  if (dataUrl)
+    await createScreenshot(visitId, await (await fetch(dataUrl)).blob());
 }
 
 export async function navigate(
@@ -73,6 +82,9 @@ export async function navigate(
   s.tabs[tabId] = { url, visitId };
   await state.setValue(s);
   await syncFocus();
+
+  // Take screenshot
+  if (tab?.active) await takeScreenshot(tab.windowId, visitId);
 }
 
 export async function linkNewTab(sourceTabId: number, tabId: number) {
@@ -161,7 +173,7 @@ export async function recover(seedOpenTabs: boolean) {
   const t = await lastAlive.getValue();
   if (t !== null) await closeOrphanedVisits(t, known);
 
-  // Tabs open before install/reload fire no navigation events.
+  // For tabs that open before install/reload
   if (seedOpenTabs) {
     const now = Date.now();
     for (const tab of await browser.tabs.query({})) {

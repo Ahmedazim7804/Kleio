@@ -11,6 +11,8 @@ import {
   updateTitle,
 } from "@/utils/tracker";
 
+import { savePageContent } from "@/utils/page-content";
+
 let queue = Promise.resolve();
 const enqueue = (fn: () => Promise<void>) => {
   queue = queue.then(fn).catch((err) => console.error("[Tracker]", err));
@@ -60,5 +62,17 @@ export default defineBackground(() => {
   });
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === "heartbeat") enqueue(heartbeat);
+  });
+
+  // COMMUNICATION
+  browser.runtime.onMessage.addListener(async (msg, sender) => {
+    const tabId = sender.tab?.id;
+    if (tabId === undefined) {
+      console.error(`[Background] Message '${msg.type}' ignored: No tabId`);
+      return;
+    }
+
+    if (msg.type === "pagecontent")
+      enqueue(() => savePageContent({ tabId, data: msg.data }));
   });
 });

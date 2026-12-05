@@ -22,6 +22,20 @@ export interface FocusSpan {
   endedAt: number;
 }
 
+export interface Page {
+  visitId: number;
+  dom: string;
+  markdown: string;
+  content: string;
+  title: string;
+  description: string;
+}
+
+export interface Screenshot {
+  visitId: number;
+  screenshot: Blob;
+}
+
 interface TrackerDB extends DBSchema {
   visits: {
     key: number;
@@ -40,6 +54,14 @@ interface TrackerDB extends DBSchema {
       "by-domain": string;
       "by-startedAt": number;
     };
+  };
+  pages: {
+    key: number;
+    value: Page;
+  };
+  screenshots: {
+    key: number;
+    value: Screenshot;
   };
 }
 
@@ -64,6 +86,9 @@ export function getDB(): Promise<IDBPDatabase<TrackerDB>> {
         spanStore.createIndex("by-visitId", "visitId");
         spanStore.createIndex("by-domain", "domain");
         spanStore.createIndex("by-startedAt", "startedAt");
+
+        db.createObjectStore("pages", { keyPath: "visitId" });
+        db.createObjectStore("screenshots", { keyPath: "visitId" });
       },
       terminated() {
         dbInstance = null;
@@ -157,4 +182,19 @@ export async function closeOrphanedVisits(
   }
 
   await tx.done;
+}
+
+export async function createPageContent(
+  page: Omit<Page, "markdown"> & { markdown?: string },
+): Promise<number> {
+  const db = await getDB();
+  return db.put("pages", {
+    ...page,
+    markdown: page.markdown ?? "",
+  });
+}
+
+export async function createScreenshot(visitId: number, screenshot: Blob) {
+  const db = await getDB();
+  await db.put("screenshots", { visitId, screenshot });
 }
