@@ -1,7 +1,28 @@
+CREATE TABLE IF NOT EXISTS app_config (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT    PRIMARY KEY,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS clients (
+  id           TEXT    PRIMARY KEY,
+  name         TEXT    NOT NULL,
+  token_hash   TEXT    NOT NULL UNIQUE,
+  created_at   INTEGER NOT NULL,
+  last_seen_at INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS visits (
   id              INTEGER PRIMARY KEY,
-  client_id       TEXT    NOT NULL, # Browsers id
-  local_id        INTEGER NOT NULL, # Visits id in extension
+  client_id       TEXT    NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  local_id        INTEGER NOT NULL,
   domain          TEXT    NOT NULL,
   url             TEXT    NOT NULL,
   title           TEXT    NOT NULL DEFAULT '',
@@ -18,8 +39,8 @@ CREATE INDEX IF NOT EXISTS idx_visits_parent      ON visits(parent_visit_id);
 
 CREATE TABLE IF NOT EXISTS focus_spans (
   id         INTEGER PRIMARY KEY,
-  client_id  TEXT    NOT NULL, # Browsers id
-  local_id   INTEGER NOT NULL, # Visits id in extension
+  client_id  TEXT    NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  local_id   INTEGER NOT NULL,
   visit_id   INTEGER NOT NULL REFERENCES visits(id) ON DELETE CASCADE,
   domain     TEXT    NOT NULL,
   started_at INTEGER NOT NULL,

@@ -2,8 +2,9 @@ import gzip
 import sqlite3
 from pathlib import Path
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
+from server.auth import require_client
 from server.db import DOM_DIR, SCREENSHOTS_DIR, get_connection
 from server.models import (
     ScreenshotUploadResponse,
@@ -40,7 +41,11 @@ def _resolve_visit_ids(
 
 
 @router.post("", response_model=SyncBatchResponse)
-def sync_batch(payload: SyncBatchRequest) -> SyncBatchResponse:
+def sync_batch(
+    payload: SyncBatchRequest,
+    client_id: str = Depends(require_client),
+) -> SyncBatchResponse:
+    """Idempotently upsert visits, focus spans, and captured page content."""
     now = now_ms()
     synced_visit_ids: list[int] = []
     synced_span_ids: list[int] = []
@@ -50,7 +55,7 @@ def sync_batch(payload: SyncBatchRequest) -> SyncBatchResponse:
     dom_writes: list[tuple[Path, bytes]] = []
 
     with get_connection() as conn:
-        # upsert all visits ordered by local_id so parents precede children.
+        # Pass 1: upsert all visits ordered by local_id so parents precede children.
         ordered_visits = sorted(payload.visits, key=lambda v: v.local_id)
         for v in ordered_visits:
             conn.execute(
@@ -67,7 +72,7 @@ def sync_batch(payload: SyncBatchRequest) -> SyncBatchResponse:
                   synced_at = excluded.synced_at
                 """,
                 (
-                    payload.client_id,
+                    client_id,
                     v.local_id,
                     v.domain,
                     v.url,
@@ -79,7 +84,6 @@ def sync_batch(payload: SyncBatchRequest) -> SyncBatchResponse:
             )
             synced_visit_ids.append(v.local_id)
 
-        # Collect all local visit IDs needed for parent links, spans, and pages.
         needed_local_ids: set[int] = set()
         for v in ordered_visits:
             if v.parent_local_id is not None:
@@ -89,9 +93,9 @@ def sync_batch(payload: SyncBatchRequest) -> SyncBatchResponse:
         for p in payload.pages:
             needed_local_ids.add(p.visit_local_id)
 
-        visit_map = _resolve_visit_ids(conn, payload.client_id, needed_local_ids)
+        visit_map = _resolve_visit_ids(conn, client_id, needed_local_ids)
 
-        # link parent_visit_id now that all batch visits exist.
+        # Pass 2: link parent_visit_id now that all batch visits exist.
         for v in ordered_visits:
             if v.parent_local_id is None:
                 continue
@@ -103,7 +107,7 @@ def sync_batch(payload: SyncBatchRequest) -> SyncBatchResponse:
                     SET parent_visit_id = ?
                     WHERE client_id = ? AND local_id = ?
                     """,
-                    (parent_id, payload.client_id, v.local_id),
+                    (parent_id, client_id, v.local_id),
                 )
 
         # Upsert focus spans.
@@ -124,7 +128,7 @@ def sync_batch(payload: SyncBatchRequest) -> SyncBatchResponse:
                   ended_at   = excluded.ended_at
                 """,
                 (
-                    payload.client_id,
+                    client_id,
                     s.local_id,
                     visit_id,
                     s.domain,
@@ -175,7 +179,6 @@ def sync_batch(payload: SyncBatchRequest) -> SyncBatchResponse:
             )
             synced_page_visit_ids.append(p.visit_local_id)
 
-    # Write DOM archives after SQLite commit succeeds.
     for target, compressed in dom_writes:
         atomic_write(target, compressed)
 
@@ -190,10 +193,11 @@ def sync_batch(payload: SyncBatchRequest) -> SyncBatchResponse:
 
 @router.post("/screenshot", response_model=ScreenshotUploadResponse)
 def upload_screenshot(
-    client_id: str = Form(..., min_length=1),
     visit_local_id: int = Form(...),
     file: UploadFile = File(...),
+    client_id: str = Depends(require_client),
 ) -> ScreenshotUploadResponse:
+    """Store a screenshot image on disk and record its metadata for an existing visit."""
     mime_type = (file.content_type or "image/jpeg").lower()
     ext = MIME_TO_EXT.get(mime_type)
     if ext is None:

@@ -1,6 +1,30 @@
 from pydantic import BaseModel, Field
 
 
+class PasswordIn(BaseModel):
+    password: str = Field(min_length=8)
+
+
+class AuthStatusResponse(BaseModel):
+    configured: bool
+    authenticated: bool
+
+
+class ClientCreateIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
+
+class ClientOut(BaseModel):
+    id: str
+    name: str
+    created_at: int
+    last_seen_at: int | None = None
+
+
+class ClientCreatedResponse(ClientOut):
+    token: str
+
+
 class VisitIn(BaseModel):
     local_id: int
     domain: str
@@ -29,7 +53,6 @@ class PageIn(BaseModel):
 
 
 class SyncBatchRequest(BaseModel):
-    client_id: str = Field(min_length=1)
     visits: list[VisitIn] = Field(default_factory=list)
     focus_spans: list[FocusSpanIn] = Field(default_factory=list)
     pages: list[PageIn] = Field(default_factory=list)
