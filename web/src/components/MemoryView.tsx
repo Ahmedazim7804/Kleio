@@ -5,10 +5,21 @@ import { api, type VisitSummary } from "@/api";
 import { displayTitle, Empty, LetterIcon } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useKleio } from "@/context/KleioContext";
 import { cn } from "@/lib/utils";
-import { formatDateGroup, formatDuration, formatTimestamp, todayStartMs } from "@/utils/format";
+import {
+  formatDateGroup,
+  formatDuration,
+  formatTimestamp,
+  todayStartMs,
+} from "@/utils/format";
 
 const FOCUS_OPTIONS = [
   { value: "0", label: "Focus time: Any" },
@@ -18,7 +29,6 @@ const FOCUS_OPTIONS = [
   { value: "300", label: "Focus time: 5m+" },
 ];
 
-// value = number of days including today, "0" = no limit
 const DATE_OPTIONS = [
   { value: "0", label: "Date: All time" },
   { value: "1", label: "Date: Today" },
@@ -38,7 +48,11 @@ function FilterSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <Select items={options} value={value} onValueChange={(v) => v && onChange(v)}>
+    <Select
+      items={options}
+      value={value}
+      onValueChange={(v) => v && onChange(v)}
+    >
       <SelectTrigger className="h-9 max-w-[220px] bg-secondary/70 text-[13.5px]">
         <SelectValue />
       </SelectTrigger>
@@ -53,13 +67,25 @@ function FilterSelect({
   );
 }
 
-// Captured text carries markdown noise that reads badly in a two-line preview.
 const cleanSnippet = (text: string) =>
-  text.replace(/(==)?\\?\[Highlight (start|end)\\?\](==)?|\*\*|#{1,6} /g, "").replace(/\s+/g, " ").trim();
+  text
+    .replace(/(==)?\\?\[Highlight (start|end)\\?\](==)?|\*\*|#{1,6} /g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 
-function VisitCard({ visit, selected, onClick }: { visit: VisitSummary; selected: boolean; onClick: () => void }) {
-  // The group header already says Today/Yesterday.
-  const time = formatTimestamp(visit.opened_at).replace(/^(Today|Yesterday), /, "");
+function VisitCard({
+  visit,
+  selected,
+  onClick,
+}: {
+  visit: VisitSummary;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  const time = formatTimestamp(visit.opened_at).replace(
+    /^(Today|Yesterday), /,
+    "",
+  );
   const snippet = cleanSnippet(visit.snippet);
 
   return (
@@ -85,8 +111,14 @@ function VisitCard({ visit, selected, onClick }: { visit: VisitSummary; selected
             {time}
           </span>
         </div>
-        <div className="truncate text-[15px] font-semibold tracking-tight">{displayTitle(visit)}</div>
-        {snippet && <p className="line-clamp-2 text-[13.5px] leading-relaxed text-muted-foreground">{snippet}</p>}
+        <div className="truncate text-[15px] font-semibold tracking-tight">
+          {displayTitle(visit)}
+        </div>
+        {snippet && (
+          <p className="line-clamp-2 text-[13.5px] leading-relaxed text-muted-foreground">
+            {snippet}
+          </p>
+        )}
       </div>
       {visit.has_screenshot && (
         <img
@@ -103,7 +135,7 @@ function VisitCard({ visit, selected, onClick }: { visit: VisitSummary; selected
 export function MemoryView() {
   const { activeView, selectedId, setSelectedId, dataVersion } = useKleio();
   const [query, setQuery] = useState("");
-  const [search, setSearch] = useState(""); // `query`, debounced
+  const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(NO_FILTERS);
   const [visits, setVisits] = useState<VisitSummary[]>([]);
   const [total, setTotal] = useState(0);
@@ -115,7 +147,6 @@ export function MemoryView() {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  // offset 0 replaces the list, anything else appends a page
   const load = async (offset: number) => {
     setLoading(true);
     try {
@@ -143,7 +174,9 @@ export function MemoryView() {
   const setFilter = (key: keyof typeof NO_FILTERS) => (value: string) =>
     setFilters((prev) => ({ ...prev, [key]: value }));
 
-  const hasFilters = query.trim() !== "" || Object.values(filters).join() !== Object.values(NO_FILTERS).join();
+  const hasFilters =
+    query.trim() !== "" ||
+    Object.values(filters).join() !== Object.values(NO_FILTERS).join();
 
   const domainOptions = [
     { value: "all", label: "Domain: All" },
@@ -154,7 +187,10 @@ export function MemoryView() {
 
   return (
     <section
-      className={cn("flex h-full flex-col overflow-hidden", activeView !== "memory" && "hidden")}
+      className={cn(
+        "flex h-full flex-col overflow-hidden",
+        activeView !== "memory" && "hidden",
+      )}
       aria-label="Memory"
     >
       <header className="flex shrink-0 flex-col gap-3.5 border-b px-7 pt-5 pb-4 @max-md:px-4">
@@ -181,9 +217,21 @@ export function MemoryView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <FilterSelect value={filters.minFocus} options={FOCUS_OPTIONS} onChange={setFilter("minFocus")} />
-          <FilterSelect value={filters.days} options={DATE_OPTIONS} onChange={setFilter("days")} />
-          <FilterSelect value={filters.domain} options={domainOptions} onChange={setFilter("domain")} />
+          <FilterSelect
+            value={filters.minFocus}
+            options={FOCUS_OPTIONS}
+            onChange={setFilter("minFocus")}
+          />
+          <FilterSelect
+            value={filters.days}
+            options={DATE_OPTIONS}
+            onChange={setFilter("days")}
+          />
+          <FilterSelect
+            value={filters.domain}
+            options={domainOptions}
+            onChange={setFilter("domain")}
+          />
           {hasFilters && (
             <Button
               variant="ghost"
@@ -203,14 +251,23 @@ export function MemoryView() {
       </header>
 
       <div className="flex-1 overflow-y-auto px-7 pt-5 pb-9 @max-md:px-4">
-        {visits.length === 0 && <Empty>{loading ? "Loading…" : "No visits found."}</Empty>}
+        {visits.length === 0 && (
+          <Empty>{loading ? "Loading…" : "No visits found."}</Empty>
+        )}
 
         <div className="flex flex-col gap-6">
           {[...groups].map(([label, items]) => (
             <div key={label} className="flex flex-col gap-2.5">
-              <div className="pl-0.5 text-[13px] font-semibold text-muted-foreground">{label}</div>
+              <div className="pl-0.5 text-[13px] font-semibold text-muted-foreground">
+                {label}
+              </div>
               {items.map((v) => (
-                <VisitCard key={v.id} visit={v} selected={v.id === selectedId} onClick={() => setSelectedId(v.id)} />
+                <VisitCard
+                  key={v.id}
+                  visit={v}
+                  selected={v.id === selectedId}
+                  onClick={() => setSelectedId(v.id)}
+                />
               ))}
             </div>
           ))}
@@ -218,7 +275,11 @@ export function MemoryView() {
 
         {visits.length < total && (
           <div className="mt-5 flex justify-center">
-            <Button variant="secondary" disabled={loading} onClick={() => load(visits.length)}>
+            <Button
+              variant="secondary"
+              disabled={loading}
+              onClick={() => load(visits.length)}
+            >
               {loading ? "Loading…" : "Load more"}
             </Button>
           </div>

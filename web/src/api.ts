@@ -111,7 +111,6 @@ export const api = {
   revokeClient: (id: string, purge: boolean) =>
     request(`/auth/clients/${id}?purge=${purge}`, "DELETE"),
 
-  // Empty and zero filters are left out of the query string.
   listVisits: (params: Record<string, string | number | undefined>) => {
     const used = Object.entries(params).filter(([, value]) => value);
     const query = new URLSearchParams(used.map(([key, value]) => [key, String(value)]));

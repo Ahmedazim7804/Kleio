@@ -17,7 +17,6 @@ const NAV_ITEMS = [
   { id: "settings", label: "Settings", icon: Settings },
 ] as const;
 
-// Label tooltip, only needed while the sidebar shows icons alone.
 function Hint({ label, show, children }: { label: string; show: boolean; children: ReactElement }) {
   return (
     <Tooltip disabled={!show}>
@@ -30,8 +29,6 @@ function Hint({ label, show, children }: { label: string; show: boolean; childre
 export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const { activeView, setActiveView, refreshAuth } = useKleio();
 
-  // Collapsing only applies on wide screens; below lg the sidebar is a top bar.
-  // Labels fade rather than unmount, and icons never move, so the width can animate.
   const label = cn(
     "transition-opacity duration-200 motion-reduce:transition-none max-sm:hidden",
     collapsed && "lg:opacity-0",

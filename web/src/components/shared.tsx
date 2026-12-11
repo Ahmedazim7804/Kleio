@@ -85,7 +85,6 @@ export function ConfirmDialog({
   );
 }
 
-// The server sends the URL as title when a page has none; shorten that.
 export function displayTitle({ title, url }: { title: string; url: string }) {
   if (title && title !== url) return title;
   try {
@@ -98,11 +97,9 @@ export function displayTitle({ title, url }: { title: string; url: string }) {
   }
 }
 
-// Same domain, same color, everywhere.
 export const domainHue = (domain: string) =>
   [...domain.replace(/^www\./, "")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0);
 
-// Colored initial instead of a favicon, so no domain is sent to a third party.
 export function LetterIcon({ domain }: { domain: string }) {
   const name = domain.replace(/^www\./, "");
   const hue = domainHue(domain);

@@ -47,7 +47,9 @@ async function backfillIfNeeded(): Promise<void> {
   await syncBackfilled.setValue(true);
 }
 
-async function dropHandled(done: Partial<Record<keyof SyncPending, Set<number>>>): Promise<void> {
+async function dropHandled(
+  done: Partial<Record<keyof SyncPending, Set<number>>>,
+): Promise<void> {
   const cur = await syncPending.getValue();
   await syncPending.setValue({
     visits: done.visits ? removeIds(cur.visits, done.visits) : cur.visits,
@@ -89,7 +91,6 @@ async function runSync(): Promise<void> {
     Authorization: `Bearer ${token}`,
   };
 
-  // Load records for the snapshot, pruning IDs that no longer exist in IndexedDB.
   const missingVisits = new Set<number>();
   const visits: Array<{
     local_id: number;
@@ -111,7 +112,7 @@ async function runSync(): Promise<void> {
       domain: v.domain,
       url: v.url,
       title: v.title,
-      // webNavigation timestamps are fractional; server wants integer ms.
+      // webNavigation timestamps are fractional;
       opened_at: Math.round(v.openedAt),
       closed_at: v.closedAt === null ? null : Math.round(v.closedAt),
       parent_local_id: v.parentVisitId,
@@ -166,7 +167,11 @@ async function runSync(): Promise<void> {
     });
   }
 
-  if (missingVisits.size > 0 || missingSpans.size > 0 || missingPages.size > 0) {
+  if (
+    missingVisits.size > 0 ||
+    missingSpans.size > 0 ||
+    missingPages.size > 0
+  ) {
     await dropHandled({
       visits: missingVisits,
       spans: missingSpans,
@@ -174,7 +179,7 @@ async function runSync(): Promise<void> {
     });
   }
 
-  // Send visits first in chunks so all parents/visits exist before spans & pages.
+  // first send visits so parents exists.
   for (const chunk of chunksOf(visits, CHUNK_SIZE)) {
     try {
       const res = await fetch(`${base}/sync`, {
@@ -229,7 +234,6 @@ async function runSync(): Promise<void> {
     }
   }
 
-  // Upload pending screenshots now that visits are synced.
   const afterBatch = await syncPending.getValue();
   const stillPendingVisits = new Set(afterBatch.visits);
   const doneShots = new Set<number>();

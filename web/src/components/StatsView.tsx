@@ -19,13 +19,12 @@ const RANGES = [
 
 const CHART: ChartConfig = { focus_ms: { label: "Focus time", color: "var(--kleio)" } };
 
-const dayKey = (date: Date) => date.toLocaleDateString("sv"); // YYYY-MM-DD, local
+const dayKey = (date: Date) => date.toLocaleDateString("sv");
 const dayLabel = (key: string) =>
   new Date(`${key}T00:00`).toLocaleDateString([], { month: "short", day: "numeric" });
 const hourLabel = (hour: number) => new Date(2000, 0, 1, hour).toLocaleTimeString([], { hour: "numeric" });
 const visits = (n: number) => `${n} ${n === 1 ? "visit" : "visits"}`;
 
-// The server only returns days with activity; show the quiet ones too.
 function fillDays(days: Stats["daily_focus"], range: StatsRange) {
   const byDay = new Map(days.map((d) => [d.day, d]));
   const cursor = new Date();
@@ -41,7 +40,6 @@ function fillDays(days: Stats["daily_focus"], range: StatsRange) {
   return filled;
 }
 
-// Axis ticks land on round seconds, minutes or hours, whichever fits the data.
 function timeAxis(values: number[]) {
   const max = Math.max(0, ...values);
   const [unit, suffix] = max >= 7_200_000 ? [3_600_000, "h"] : max >= 120_000 ? [60_000, "m"] : [1000, "s"];
@@ -78,7 +76,6 @@ function Tip({
   );
 }
 
-// One column chart for both time series (per day, per hour).
 function TimeChart<T extends { focus_ms: number }>({
   data,
   dataKey,

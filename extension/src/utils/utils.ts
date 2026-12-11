@@ -1,17 +1,14 @@
 const IGNORED_URL_PREFIXES = [
-  // Chrome / Chromium internal pages & extensions
   "chrome://",
   "chrome-extension://",
   "chrome-untrusted://",
   "chrome-search://",
   "devtools://",
 
-  // Firefox internal pages & extensions
   "about:",
   "moz-extension://",
   "resource://",
 
-  // Non-user / synthetic / local schemes
   "data:",
   "blob:",
   "javascript:",

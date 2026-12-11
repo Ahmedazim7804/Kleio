@@ -29,7 +29,6 @@ def _resolve_visit_ids(
     client_id: str,
     local_ids: set[int],
 ) -> dict[int, int]:
-    """Map client-local visit IDs to server visits.id values."""
     if not local_ids:
         return {}
     placeholders = ",".join("?" for _ in local_ids)
@@ -45,7 +44,6 @@ def sync_batch(
     payload: SyncBatchRequest,
     client_id: str = Depends(require_client),
 ) -> SyncBatchResponse:
-    """Idempotently upsert visits, focus spans, and captured page content."""
     now = now_ms()
     synced_visit_ids: list[int] = []
     synced_span_ids: list[int] = []
@@ -55,7 +53,6 @@ def sync_batch(
     dom_writes: list[tuple[Path, bytes]] = []
 
     with get_connection() as conn:
-        # Pass 1: upsert all visits ordered by local_id so parents precede children.
         ordered_visits = sorted(payload.visits, key=lambda v: v.local_id)
         for v in ordered_visits:
             conn.execute(
@@ -92,7 +89,7 @@ def sync_batch(
 
         visit_map = _resolve_visit_ids(conn, client_id, needed_local_ids)
 
-        # Pass 2: link parent_visit_id now that all batch visits exist.
+        # Link parent_visit_id after all visits exist.
         for v in ordered_visits:
             if v.parent_local_id is None:
                 continue
@@ -107,7 +104,6 @@ def sync_batch(
                     (parent_id, client_id, v.local_id),
                 )
 
-        # Upsert focus spans.
         for s in payload.focus_spans:
             visit_id = visit_map.get(s.visit_local_id)
             if visit_id is None:
@@ -135,7 +131,6 @@ def sync_batch(
             )
             synced_span_ids.append(s.local_id)
 
-        # Upsert pages and stage gzipped DOM files.
         for p in payload.pages:
             visit_id = visit_map.get(p.visit_local_id)
             if visit_id is None:
@@ -194,7 +189,6 @@ def upload_screenshot(
     file: UploadFile = File(...),
     client_id: str = Depends(require_client),
 ) -> ScreenshotUploadResponse:
-    """Store a screenshot image on disk and record its metadata for an existing visit."""
     mime_type = (file.content_type or "image/jpeg").lower()
     ext = MIME_TO_EXT.get(mime_type)
     if ext is None:

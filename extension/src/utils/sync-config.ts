@@ -1,7 +1,7 @@
 export type SyncState =
   | "syncing"
   | "synced"
-  | "offline" // server not reachable
+  | "offline"
   | "error" // server reachable but refused the data
   | "unconfigured"; // no URL or token, or token rejected
 

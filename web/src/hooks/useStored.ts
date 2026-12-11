@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 
-/** useState that survives a page reload. */
 export function useStored<T>(key: string, fallback: T) {
   const [value, setValue] = useState<T>(() => {
     try {

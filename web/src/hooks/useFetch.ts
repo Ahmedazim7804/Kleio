@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 
-// Runs `fetcher` whenever `deps` change or `reload()` is called.
-// Responses that arrive after a newer request started are ignored.
 export function useFetch<T>(fetcher: () => Promise<T>, deps: unknown[]) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);

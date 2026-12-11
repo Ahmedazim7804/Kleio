@@ -30,7 +30,6 @@ const lastAlive = storage.defineItem<number | null>("local:lastAlive", {
   fallback: null,
 });
 
-// Excluded transitions links to parent
 const FRESH_TRANSITIONS = new Set([
   "typed",
   "auto_bookmark",
@@ -40,7 +39,6 @@ const FRESH_TRANSITIONS = new Set([
   "start_page",
 ]);
 
-// Stores the transtition from onCommited
 export async function noteTransition(tabId: number, transitionType: string) {
   const s = await state.getValue();
   s.fresh[tabId] = FRESH_TRANSITIONS.has(transitionType);
@@ -49,7 +47,7 @@ export async function noteTransition(tabId: number, transitionType: string) {
 
 async function takeScreenshot(tabId: number, url: string, visitId: number) {
   await new Promise((resolve) => setTimeout(resolve, SCREENSHOT_DELAY_MS));
-  // captureVisibleTab shoots whatever is on screen: skip if user moved on.
+  // skip screenshot if user changed tab.
   const tab = await browser.tabs.get(tabId).catch(() => null);
   if (!tab?.active || tab.url !== url) return;
   const dataUrl = await browser.tabs
@@ -70,7 +68,7 @@ export async function navigate(
   if (old?.url === url) return;
 
   if (isIgnoredUrl(url)) {
-    // Keep openedFrom: new tabs often load about:blank before the real page.
+    // Keep openedFrom: new tabs sometimes load about:blank before final page.
     if (!old) return;
     await closeVisit(old.visitId, t);
     delete s.tabs[tabId];
@@ -90,7 +88,6 @@ export async function navigate(
   await state.setValue(s);
   await syncFocus();
 
-  // Not awaited: the delay must not block the event queue.
   void takeScreenshot(tabId, url, visitId);
 }
 
@@ -133,13 +130,7 @@ export async function savePageContent(
   { url, ...page }: PageContentInput,
 ) {
   const visit = (await state.getValue()).tabs[tabId];
-  if (!visit) {
-    console.error(
-      `[Tracker] Page content ignored: No visitId for tab ${tabId}`,
-    );
-    return;
-  }
-  if (url && url !== visit.url) return;
+  if (!visit || (url && url !== visit.url)) return;
   await createPageContent({ visitId: visit.visitId, ...page });
 }
 
@@ -200,7 +191,6 @@ export async function recover(seedOpenTabs: boolean) {
   const t = await lastAlive.getValue();
   if (t !== null) await closeOrphanedVisits(t, known);
 
-  // For tabs that open before install/reload
   if (seedOpenTabs) {
     const now = Date.now();
     for (const tab of await browser.tabs.query({})) {

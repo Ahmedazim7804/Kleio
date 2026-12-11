@@ -407,7 +407,6 @@ def list_trails(
     dependencies=[Depends(require_auth)],
 )
 def timeline(from_ms: int, to_ms: int) -> list[TimelineVisitOut]:
-    """Visits open at any point inside [from_ms, to_ms), with their focus spans."""
     overlaps = "v.opened_at < ? AND (v.closed_at IS NULL OR v.closed_at > ?)"
     with get_connection() as conn:
         visits = conn.execute(

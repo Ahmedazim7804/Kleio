@@ -34,14 +34,11 @@ export default defineBackground(() => {
   const sync = () => enqueue(syncFocus, true);
 
   browser.webNavigation.onDOMContentLoaded.addListener(onNav(false));
-  // for trakcing page transition type
   browser.webNavigation.onCommitted.addListener((d) => {
     if (d.frameId === 0)
       enqueue(() => noteTransition(d.tabId, d.transitionType));
   });
-  // for spa
   browser.webNavigation.onHistoryStateUpdated.addListener(onNav(true));
-  // for open in new tab
   browser.webNavigation.onCreatedNavigationTarget.addListener((d) =>
     enqueue(() => linkNewTab(d.sourceTabId, d.tabId)),
   );
@@ -80,13 +77,9 @@ export default defineBackground(() => {
     void syncNow();
   });
 
-  // COMMUNICATION
   browser.runtime.onMessage.addListener((msg, sender) => {
     const tabId = sender.tab?.id;
-    if (tabId === undefined) {
-      console.error(`[Background] Message '${msg?.type}' ignored: No tabId`);
-      return;
-    }
+    if (tabId === undefined) return;
 
     if (msg?.type === "pagecontent")
       enqueue(() => savePageContent(tabId, msg.data), true);

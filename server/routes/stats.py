@@ -42,7 +42,6 @@ def _accumulate_clamped_span(
     daily_focus: dict[str, int],
     hourly_focus: list[int],
 ) -> None:
-    """Split a focus span across local day and hour boundaries."""
     cursor = start_ms
     while cursor < end_ms:
         dt = datetime.fromtimestamp(cursor / 1000)
@@ -60,7 +59,6 @@ def _accumulate_clamped_span(
 def get_stats(
     period: Annotated[Literal["today", "7d", "30d", "all"], Query(alias="range")] = "7d",
 ) -> StatsResponse:
-    """Aggregate active focus time, top domains, and daily/hourly activity."""
     now = now_ms()
     start_ms, end_ms = _range_bounds(period, now)
 

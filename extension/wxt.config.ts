@@ -1,16 +1,15 @@
 import { defineConfig } from "wxt";
 import tailwindcss from "@tailwindcss/vite";
 
-// See https://wxt.dev/api/reference/wxt/interfaces/inlineconfig.html
 export default defineConfig({
   modules: ["@wxt-dev/module-react", "wxt-module-console-forward"],
   srcDir: "src",
   vite: () => ({ plugins: [tailwindcss()] }),
   consoleForward: {
-    enabled: true, // Only works in dev mode anyway
+    enabled: true,
     endpoint: "/api/debug/client-logs",
     levels: ["log", "warn", "error", "info", "debug"],
-    excludeEntrypoints: [], // Array of entrypoint names to exclude
+    excludeEntrypoints: [],
     silentOnError: false,
     forwardErrors: true,
   },

@@ -119,7 +119,6 @@ export function VisitDetailPanel() {
           <TooltipContent side="bottom">{copyLabel}</TooltipContent>
         </Tooltip>
         <Tooltip>
-          {/* The span takes the tooltip; the button inside already opens the dialog. */}
           <TooltipTrigger render={<span className="ml-auto" />}>
             <ConfirmDialog
               trigger={

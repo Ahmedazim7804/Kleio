@@ -12,13 +12,13 @@ export interface Visit {
   title: string;
   openedAt: number;
   closedAt: number | null;
-  parentVisitId: number | null; // FK -> Visit.id
+  parentVisitId: number | null;
 }
 
 export interface FocusSpan {
   id?: number;
-  visitId: number; // FK -> WebsiteVisit.id
-  domain: string; // Denormalized for fast queries
+  visitId: number;
+  domain: string;
   startedAt: number;
   endedAt: number;
 }
