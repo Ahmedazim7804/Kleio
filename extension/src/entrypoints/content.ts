@@ -7,6 +7,11 @@ export default defineContentScript({
   main() {
     async function readPage() {
       const url = location.href;
+
+      if (isIgnoredUrl(url)) {
+        return;
+      }
+
       const cleanDom = DOMPurify.sanitize(document.documentElement.outerHTML, {
         WHOLE_DOCUMENT: true,
         FORBID_TAGS: [
