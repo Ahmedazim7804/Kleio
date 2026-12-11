@@ -7,11 +7,10 @@ import {
   navigate,
   noteTransition,
   recover,
+  savePageContent,
   syncFocus,
   updateTitle,
 } from "@/utils/tracker";
-
-import { savePageContent } from "@/utils/page-content";
 
 let queue = Promise.resolve();
 const enqueue = (fn: () => Promise<void>) => {
@@ -65,14 +64,14 @@ export default defineBackground(() => {
   });
 
   // COMMUNICATION
-  browser.runtime.onMessage.addListener(async (msg, sender) => {
+  browser.runtime.onMessage.addListener((msg, sender) => {
     const tabId = sender.tab?.id;
     if (tabId === undefined) {
-      console.error(`[Background] Message '${msg.type}' ignored: No tabId`);
+      console.error(`[Background] Message '${msg?.type}' ignored: No tabId`);
       return;
     }
 
-    if (msg.type === "pagecontent")
-      enqueue(() => savePageContent({ tabId, data: msg.data }));
+    if (msg?.type === "pagecontent")
+      enqueue(() => savePageContent(tabId, msg.data));
   });
 });

@@ -1,11 +1,13 @@
 import {
   closeOrphanedVisits,
   closeVisit,
+  createPageContent,
   createScreenshot,
   createVisit,
   endSpan,
   startSpan,
   updateVisit,
+  type Page,
 } from "./db";
 import { extractDomain, isIgnoredUrl } from "./utils";
 
@@ -46,7 +48,7 @@ export async function noteTransition(tabId: number, transitionType: string) {
 
 async function takeScreenshot(windowId: number, visitId: number) {
   const dataUrl = await browser.tabs
-    .captureVisibleTab(windowId, { format: "jpeg", quality: 80 })
+    .captureVisibleTab(windowId, { format: "jpeg", quality: 60 })
     .catch(() => null);
   if (dataUrl)
     await createScreenshot(visitId, await (await fetch(dataUrl)).blob());
@@ -114,6 +116,24 @@ export async function updateTitle(
   const visit = (await state.getValue()).tabs[tabId];
   if (!visit || (url && url !== visit.url)) return;
   await updateVisit(visit.visitId, { title });
+}
+
+export type PageContentInput = Omit<Page, "visitId" | "markdown"> & {
+  markdown?: string;
+  url?: string;
+};
+
+export async function savePageContent(
+  tabId: number,
+  { url, ...page }: PageContentInput,
+) {
+  const visit = (await state.getValue()).tabs[tabId];
+  if (!visit) {
+    console.error(`[Tracker] Page content ignored: No visitId for tab ${tabId}`);
+    return;
+  }
+  if (url && url !== visit.url) return;
+  await createPageContent({ visitId: visit.visitId, ...page });
 }
 
 async function viewedTab(s: State) {

@@ -28,10 +28,6 @@ export default defineContentScript({
       });
       const result: DefuddleResponse = defuddle.parse();
 
-      console.log(result.title);
-      console.log(result.content);
-      console.log(result.contentMarkdown);
-
       await browser.runtime.sendMessage({
         type: "pagecontent",
         data: {
