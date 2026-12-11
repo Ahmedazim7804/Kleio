@@ -1,0 +1,12 @@
+services:
+  kleio:
+    build: .
+    image: kleio:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      - kleio-data:/app/data
+
+volumes:
+  kleio-data:
