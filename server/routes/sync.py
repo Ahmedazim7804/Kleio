@@ -84,14 +84,11 @@ def sync_batch(
             )
             synced_visit_ids.append(v.local_id)
 
-        needed_local_ids: set[int] = set()
-        for v in ordered_visits:
-            if v.parent_local_id is not None:
-                needed_local_ids.add(v.parent_local_id)
-        for s in payload.focus_spans:
-            needed_local_ids.add(s.visit_local_id)
-        for p in payload.pages:
-            needed_local_ids.add(p.visit_local_id)
+        needed_local_ids = (
+            {v.parent_local_id for v in ordered_visits if v.parent_local_id is not None}
+            | {s.visit_local_id for s in payload.focus_spans}
+            | {p.visit_local_id for p in payload.pages}
+        )
 
         visit_map = _resolve_visit_ids(conn, client_id, needed_local_ids)
 

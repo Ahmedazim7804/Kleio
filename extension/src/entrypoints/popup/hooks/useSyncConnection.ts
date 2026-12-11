@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { syncConfig } from "@/utils/sync-config";
+import {
+  failState,
+  syncConfig,
+  syncStatus,
+  type SyncState,
+} from "@/utils/sync-config";
 
-export type SyncState = "syncing" | "synced" | "offline";
+export type { SyncState };
 
 export interface AuthFeedback {
   kind: "ok" | "error";
@@ -18,8 +23,8 @@ async function checkConnection(
   token: string,
 ): Promise<{ state: SyncState; error?: string }> {
   const base = normalizeServerUrl(url);
-  if (!base) return { state: "offline", error: "Server URL is empty." };
-  if (!token.trim()) return { state: "offline", error: "Token is empty." };
+  if (!base) return { state: "unconfigured", error: "Server URL is empty." };
+  if (!token.trim()) return { state: "unconfigured", error: "Token is empty." };
 
   try {
     const res = await fetch(`${base}/sync`, {
@@ -31,12 +36,14 @@ async function checkConnection(
       body: JSON.stringify({}),
       signal: AbortSignal.timeout(2000),
     });
-    if (res.status === 401) {
-      return { state: "offline", error: "Invalid token (401)." };
-    }
-    return res.ok
-      ? { state: "synced" }
-      : { state: "offline", error: "Server unreachable." };
+    if (res.ok) return { state: "synced" };
+    return {
+      state: failState(res.status),
+      error:
+        res.status === 401
+          ? "Invalid token (401)."
+          : `Server error (${res.status}).`,
+    };
   } catch {
     return { state: "offline", error: "Server unreachable." };
   }
@@ -55,6 +62,9 @@ export function useSyncConnection() {
       setToken(cfg.token);
       const { state } = await checkConnection(cfg.serverUrl, cfg.token);
       setSyncState(state);
+    });
+    return syncStatus.watch((next) => {
+      setSyncState(next);
     });
   }, []);
 
@@ -84,7 +94,7 @@ export function useSyncConnection() {
     const nextUrl = normalizeServerUrl(rawUrl);
     await syncConfig.setValue({ serverUrl: nextUrl, token: "" });
     setToken("");
-    setSyncState("offline");
+    setSyncState("unconfigured");
     setFeedback(null);
   }, []);
 

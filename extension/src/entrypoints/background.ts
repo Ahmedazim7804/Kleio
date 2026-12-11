@@ -1,3 +1,5 @@
+import { scheduleSync, syncNow } from "@/utils/sync";
+import { syncConfig } from "@/utils/sync-config";
 import {
   closeTab,
   heartbeat,
@@ -13,8 +15,13 @@ import {
 } from "@/utils/tracker";
 
 let queue = Promise.resolve();
-const enqueue = (fn: () => Promise<void>) => {
-  queue = queue.then(fn).catch((err) => console.error("[Tracker]", err));
+const enqueue = (fn: () => Promise<void>, shouldSync = false) => {
+  queue = queue
+    .then(async () => {
+      await fn();
+      if (shouldSync) scheduleSync();
+    })
+    .catch((err) => console.error("[Tracker]", err));
 };
 
 export default defineBackground(() => {
@@ -22,9 +29,9 @@ export default defineBackground(() => {
     (spa: boolean) =>
     (d: { frameId: number; tabId: number; url: string; timeStamp: number }) => {
       if (d.frameId !== 0) return;
-      enqueue(() => navigate(d.tabId, d.url, d.timeStamp, spa));
+      enqueue(() => navigate(d.tabId, d.url, d.timeStamp, spa), true);
     };
-  const sync = () => enqueue(syncFocus);
+  const sync = () => enqueue(syncFocus, true);
 
   browser.webNavigation.onDOMContentLoaded.addListener(onNav(false));
   // for trakcing page transition type
@@ -39,9 +46,11 @@ export default defineBackground(() => {
     enqueue(() => linkNewTab(d.sourceTabId, d.tabId)),
   );
 
-  browser.tabs.onRemoved.addListener((tabId) => enqueue(() => closeTab(tabId)));
+  browser.tabs.onRemoved.addListener((tabId) =>
+    enqueue(() => closeTab(tabId), true),
+  );
   browser.tabs.onUpdated.addListener((tabId, info, tab) => {
-    if (info.title) enqueue(() => updateTitle(tabId, tab.url, info.title!));
+    if (info.title) enqueue(() => updateTitle(tabId, tab.url, info.title!), true);
     if (info.audible !== undefined) sync();
   });
 
@@ -50,8 +59,12 @@ export default defineBackground(() => {
   browser.idle.setDetectionInterval(IDLE_SECONDS);
   browser.idle.onStateChanged.addListener(sync);
 
-  browser.runtime.onStartup.addListener(() => enqueue(() => recover(false)));
-  browser.runtime.onInstalled.addListener(() => enqueue(() => recover(true)));
+  browser.runtime.onStartup.addListener(() =>
+    enqueue(() => recover(false), true),
+  );
+  browser.runtime.onInstalled.addListener(() =>
+    enqueue(() => recover(true), true),
+  );
 
   browser.alarms.get("heartbeat").then((existing) => {
     if (!existing)
@@ -60,7 +73,11 @@ export default defineBackground(() => {
       });
   });
   browser.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === "heartbeat") enqueue(heartbeat);
+    if (alarm.name === "heartbeat") enqueue(heartbeat, true);
+  });
+
+  syncConfig.watch(() => {
+    void syncNow();
   });
 
   // COMMUNICATION
@@ -72,6 +89,6 @@ export default defineBackground(() => {
     }
 
     if (msg?.type === "pagecontent")
-      enqueue(() => savePageContent(tabId, msg.data));
+      enqueue(() => savePageContent(tabId, msg.data), true);
   });
 });

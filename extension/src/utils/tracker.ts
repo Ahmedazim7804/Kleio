@@ -13,6 +13,7 @@ import { extractDomain, isIgnoredUrl } from "./utils";
 
 export const IDLE_SECONDS = 60;
 export const HEARTBEAT_MINUTES = 1;
+const SCREENSHOT_DELAY_MS = 1000;
 const MAX_GAP_MS = 3 * 60_000;
 
 type State = {
@@ -46,9 +47,13 @@ export async function noteTransition(tabId: number, transitionType: string) {
   await state.setValue(s);
 }
 
-async function takeScreenshot(windowId: number, visitId: number) {
+async function takeScreenshot(tabId: number, url: string, visitId: number) {
+  await new Promise((resolve) => setTimeout(resolve, SCREENSHOT_DELAY_MS));
+  // captureVisibleTab shoots whatever is on screen: skip if user moved on.
+  const tab = await browser.tabs.get(tabId).catch(() => null);
+  if (!tab?.active || tab.url !== url) return;
   const dataUrl = await browser.tabs
-    .captureVisibleTab(windowId, { format: "jpeg", quality: 60 })
+    .captureVisibleTab(tab.windowId, { format: "jpeg", quality: 60 })
     .catch(() => null);
   if (dataUrl)
     await createScreenshot(visitId, await (await fetch(dataUrl)).blob());
@@ -85,8 +90,8 @@ export async function navigate(
   await state.setValue(s);
   await syncFocus();
 
-  // Take screenshot
-  if (tab?.active) await takeScreenshot(tab.windowId, visitId);
+  // Not awaited: the delay must not block the event queue.
+  void takeScreenshot(tabId, url, visitId);
 }
 
 export async function linkNewTab(sourceTabId: number, tabId: number) {
@@ -129,7 +134,9 @@ export async function savePageContent(
 ) {
   const visit = (await state.getValue()).tabs[tabId];
   if (!visit) {
-    console.error(`[Tracker] Page content ignored: No visitId for tab ${tabId}`);
+    console.error(
+      `[Tracker] Page content ignored: No visitId for tab ${tabId}`,
+    );
     return;
   }
   if (url && url !== visit.url) return;

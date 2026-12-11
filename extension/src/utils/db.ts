@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { markDirty } from "./sync-config";
 import { extractDomain } from "./utils";
 
 const DB_NAME = "tracker";
@@ -105,7 +106,7 @@ export async function createVisit(
   parentVisitId: number | null,
 ): Promise<number> {
   const db = await getDB();
-  return db.add("visits", {
+  const id = await db.add("visits", {
     domain: extractDomain(url),
     url,
     title,
@@ -113,6 +114,8 @@ export async function createVisit(
     closedAt: null,
     parentVisitId: parentVisitId,
   });
+  markDirty("visits", id);
+  return id;
 }
 
 export async function updateVisit(
@@ -131,6 +134,7 @@ export async function updateVisit(
   }
 
   await tx.done;
+  if (existing) markDirty("visits", visitId);
 }
 
 export async function closeVisit(visitId: number, closedAt: number) {
@@ -143,12 +147,14 @@ export async function startSpan(
   startedAt: number,
 ): Promise<number> {
   const db = await getDB();
-  return db.add("focusSpans", {
+  const id = await db.add("focusSpans", {
     visitId,
     domain,
     startedAt,
     endedAt: startedAt,
   });
+  markDirty("spans", id);
+  return id;
 }
 
 export async function endSpan(spanId: number, endedAt: number): Promise<void> {
@@ -160,6 +166,7 @@ export async function endSpan(spanId: number, endedAt: number): Promise<void> {
     else await tx.store.delete(spanId);
   }
   await tx.done;
+  if (span) markDirty("spans", spanId);
 }
 
 export async function closeOrphanedVisits(
@@ -168,6 +175,7 @@ export async function closeOrphanedVisits(
 ): Promise<void> {
   const db = await getDB();
   const tx = db.transaction("visits", "readwrite");
+  const closedIds: number[] = [];
 
   let cursor = await tx.store.openCursor();
   while (cursor) {
@@ -177,24 +185,29 @@ export async function closeOrphanedVisits(
         ...visit,
         closedAt: Math.max(visit.openedAt, lastAlive),
       });
+      if (visit.id !== undefined) closedIds.push(visit.id);
     }
     cursor = await cursor.continue();
   }
 
   await tx.done;
+  markDirty("visits", closedIds);
 }
 
 export async function createPageContent(
   page: Omit<Page, "markdown"> & { markdown?: string },
 ): Promise<number> {
   const db = await getDB();
-  return db.put("pages", {
+  const visitId = await db.put("pages", {
     ...page,
     markdown: page.markdown ?? "",
   });
+  markDirty("pages", visitId);
+  return visitId;
 }
 
 export async function createScreenshot(visitId: number, screenshot: Blob) {
   const db = await getDB();
   await db.put("screenshots", { visitId, screenshot });
+  markDirty("screenshots", visitId);
 }

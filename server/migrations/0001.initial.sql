@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS clients (
   name         TEXT    NOT NULL,
   token_hash   TEXT    NOT NULL UNIQUE,
   created_at   INTEGER NOT NULL,
-  last_seen_at INTEGER
+  last_seen_at INTEGER,
+  revoked_at   INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS visits (
@@ -49,6 +50,7 @@ CREATE TABLE IF NOT EXISTS focus_spans (
 );
 
 CREATE INDEX IF NOT EXISTS idx_spans_visit       ON focus_spans(visit_id);
+CREATE INDEX IF NOT EXISTS idx_spans_started_at  ON focus_spans(started_at);
 CREATE INDEX IF NOT EXISTS idx_spans_domain_time ON focus_spans(domain, started_at);
 
 CREATE TABLE IF NOT EXISTS pages (

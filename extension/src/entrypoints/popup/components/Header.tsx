@@ -6,6 +6,8 @@ const STATUS_LABELS: Record<SyncState, string> = {
   syncing: "Syncing",
   synced: "Synced",
   offline: "Offline",
+  error: "Sync failed",
+  unconfigured: "Not connected",
 };
 
 interface HeaderProps {

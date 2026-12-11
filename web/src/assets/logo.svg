@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="28" fill="#141418" />
+  <!-- Base bar -->
+  <rect x="22" y="89" width="84" height="11" rx="5.5" fill="#F5F0E6" />
+  <!-- Bold V-cradle with rounded tips -->
+  <path d="M25 34 h13 a4 4 0 0 1 3.2 1.6 L64 66 L86.8 35.6 A4 4 0 0 1 90 34 h13 a3 3 0 0 1 2.4 4.8 L72 82 H56 L22.6 38.8 A3 3 0 0 1 25 34 Z" fill="#F5F0E6" />
+  <!-- Terracotta iris + pupil + subtle glint -->
+  <circle cx="64" cy="40" r="13" fill="#D96B38" />
+  <circle cx="64" cy="40" r="5" fill="#141418" />
+  <circle cx="68.5" cy="35.5" r="2.2" fill="#F5F0E6" />
+</svg>
