@@ -1,8 +1,8 @@
 {
-  "name": "wxt-react-starter",
-  "version": "0.0.0",
-  "private": true,
-  "description": "manifest.json description",
+  "name": "Kleio",
+  "version": "0.0.1",
+  "author": "tehoy",
+  "description": "Turn your browsing history into a searchable, markdown-based knowledge base.",
   "type": "module",
   "scripts": {
     "dev": "wxt",
