@@ -1,10 +1,7 @@
--- Initial Kleio schema: visits, focus_spans, pages (+ FTS5), screenshots
--- depends:
-
 CREATE TABLE IF NOT EXISTS visits (
   id              INTEGER PRIMARY KEY,
-  client_id       TEXT    NOT NULL,
-  local_id        INTEGER NOT NULL,
+  client_id       TEXT    NOT NULL, # Browsers id
+  local_id        INTEGER NOT NULL, # Visits id in extension
   domain          TEXT    NOT NULL,
   url             TEXT    NOT NULL,
   title           TEXT    NOT NULL DEFAULT '',
@@ -21,8 +18,8 @@ CREATE INDEX IF NOT EXISTS idx_visits_parent      ON visits(parent_visit_id);
 
 CREATE TABLE IF NOT EXISTS focus_spans (
   id         INTEGER PRIMARY KEY,
-  client_id  TEXT    NOT NULL,
-  local_id   INTEGER NOT NULL,
+  client_id  TEXT    NOT NULL, # Browsers id
+  local_id   INTEGER NOT NULL, # Visits id in extension
   visit_id   INTEGER NOT NULL REFERENCES visits(id) ON DELETE CASCADE,
   domain     TEXT    NOT NULL,
   started_at INTEGER NOT NULL,
