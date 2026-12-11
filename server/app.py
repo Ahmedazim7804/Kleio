@@ -21,7 +21,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Kleio Server", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Kleio Server", version="0.0.1", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
