@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NumberField } from "@/components/ui/number-field";
 import { Separator } from "@/components/ui/separator";
 import { useKleio } from "@/context/KleioContext";
 import { useFetch } from "@/hooks/useFetch";
@@ -48,9 +49,9 @@ function Browsers() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Browser name"
-          required
+          aria-label="Browser name"
         />
-        <Button type="submit" size="lg" className="h-9">
+        <Button type="submit" size="lg" className="h-9" disabled={!name.trim()}>
           New token
         </Button>
       </form>
@@ -116,11 +117,11 @@ function Browsers() {
 function Storage() {
   const { notify, dataVersion, bumpDataVersion } = useKleio();
   const { data: storage } = useFetch(api.getStorageStats, [dataVersion]);
-  const [days, setDays] = useState("30");
+  const [days, setDays] = useState<number | null>(30);
 
   const prune = async () => {
-    if (!(Number(days) >= 1)) return;
-    const res = await api.pruneMedia(Number(days));
+    if (!days) return;
+    const res = await api.pruneMedia(days);
     bumpDataVersion();
     notify(`Removed ${res.deleted_screenshots} screenshots, ${res.deleted_doms} snapshots`);
   };
@@ -161,16 +162,9 @@ function Storage() {
       <Separator />
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <Input
-          type="number"
-          min={1}
-          className="h-9 w-24 tabular-nums"
-          value={days}
-          onChange={(e) => setDays(e.target.value)}
-          aria-label="Days"
-        />
-        <Button variant="secondary" size="lg" className="h-9" onClick={prune}>
-          Prune media older than {days || "0"} days
+        <NumberField min={1} value={days} onValueChange={setDays} aria-label="Days" />
+        <Button variant="secondary" size="lg" className="h-9" onClick={prune} disabled={!days}>
+          Prune media older than {days ?? 0} days
         </Button>
       </div>
     </Section>
@@ -185,6 +179,8 @@ function Password() {
     const form = e.currentTarget;
     const { current, next } = Object.fromEntries(new FormData(form)) as Record<string, string>;
     setMessage({ ok: true, text: "" });
+    if (!current) return setMessage({ ok: false, text: "Enter your current password." });
+    if (next.length < 8) return setMessage({ ok: false, text: "New password needs at least 8 characters." });
     try {
       await api.changePassword(current, next);
       form.reset();
@@ -199,11 +195,11 @@ function Password() {
       <form className="flex flex-col items-start gap-4" onSubmit={submit}>
         <div className="flex w-full flex-col gap-1.5">
           <Label htmlFor="current">Current password</Label>
-          <Input id="current" name="current" type="password" className="h-9" required />
+          <Input id="current" name="current" type="password" className="h-9" />
         </div>
         <div className="flex w-full flex-col gap-1.5">
           <Label htmlFor="next">New password</Label>
-          <Input id="next" name="next" type="password" className="h-9" minLength={8} required />
+          <Input id="next" name="next" type="password" className="h-9" />
         </div>
         {message.text && (
           <p className={message.ok ? "text-sm text-chart-2" : "text-sm text-destructive"}>{message.text}</p>

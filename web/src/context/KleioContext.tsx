@@ -2,9 +2,9 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 
 import { api, setUnauthorizedHandler, type AuthStatus } from "@/api";
 
-export type ViewName = "memory" | "trails" | "stats" | "settings";
+export type ViewName = "memory" | "trails" | "timeline" | "stats" | "settings";
 
-const VALID_VIEWS = new Set<ViewName>(["memory", "trails", "stats", "settings"]);
+const VALID_VIEWS = new Set<ViewName>(["memory", "trails", "timeline", "stats", "settings"]);
 
 function readViewFromHash(): ViewName {
   const raw = window.location.hash.replace(/^#\/?/, "") as ViewName;

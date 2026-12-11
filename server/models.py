@@ -143,6 +143,21 @@ class TrailNodeOut(BaseModel):
     children: list[TrailNodeOut]
 
 
+class TimelineSpanOut(BaseModel):
+    started_at: int
+    ended_at: int
+
+
+class TimelineVisitOut(BaseModel):
+    id: int
+    title: str
+    domain: str
+    url: str
+    opened_at: int
+    closed_at: int | None = None
+    focus_spans: list[TimelineSpanOut]
+
+
 class StatsDomainOut(BaseModel):
     domain: str
     focus_ms: int

@@ -31,6 +31,16 @@ export interface VisitDetail extends PageRef {
   children: TrailRef[];
 }
 
+export interface TimelineVisit {
+  id: number;
+  title: string;
+  domain: string;
+  url: string;
+  opened_at: number;
+  closed_at: number | null;
+  focus_spans: { started_at: number; ended_at: number }[];
+}
+
 export interface AuthStatus {
   configured: boolean;
   authenticated: boolean;
@@ -52,6 +62,7 @@ export interface Stats {
   deep_reads_count: number;
   avg_focus_ms: number;
   top_domains: { domain: string; focus_ms: number; visit_count: number }[];
+  daily_focus: { day: string; focus_ms: number; visit_count: number }[];
   hourly_focus: { hour: number; focus_ms: number }[];
   clients: { id: string; name: string; focus_ms: number; visit_count: number }[];
 }
@@ -109,6 +120,7 @@ export const api = {
   getVisit: (id: number) => request<VisitDetail>(`/visits/${id}`),
   deleteVisit: (id: number) => request(`/visits/${id}`, "DELETE"),
   listTrails: () => request<TrailNode[]>("/trails"),
+  getTimeline: (from: number, to: number) => request<TimelineVisit[]>(`/timeline?from_ms=${from}&to_ms=${to}`),
   getStats: (range: StatsRange) => request<Stats>(`/stats?range=${range}`),
 
   getStorageStats: () => request<StorageStats>("/settings/storage"),

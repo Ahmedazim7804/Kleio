@@ -12,7 +12,7 @@ function PasswordField({ name, label }: { name: string; label: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={name}>{label}</Label>
-      <Input id={name} name={name} type="password" className="h-10" minLength={8} autoFocus={name === "password"} required />
+      <Input id={name} name={name} type="password" className="h-10" autoFocus={name === "password"} />
     </div>
   );
 }
@@ -27,6 +27,7 @@ export function AuthView() {
     e.preventDefault();
     const { password, confirm } = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     setError("");
+    if (password.length < 8) return setError("Password needs at least 8 characters.");
     if (!configured && password !== confirm) return setError("Passwords do not match.");
 
     setSubmitting(true);

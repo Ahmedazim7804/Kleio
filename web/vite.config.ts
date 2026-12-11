@@ -20,6 +20,7 @@ export default defineConfig({
       "/sync": API_TARGET,
       "/visits": API_TARGET,
       "/trails": API_TARGET,
+      "/timeline": API_TARGET,
       "/stats": API_TARGET,
       "/settings": API_TARGET,
     },

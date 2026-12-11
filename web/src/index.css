@@ -47,6 +47,7 @@
 
 :root,
 .dark {
+  color-scheme: dark;
   --background: #161616;
   --foreground: #e9e7de;
   --card: #222222;

@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, ExternalLink, Trash2, X } from "lucide-react";
 
 import { api, type TrailRef } from "@/api";
 import { ConfirmDialog, Empty } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useKleio } from "@/context/KleioContext";
 import { useFetch } from "@/hooks/useFetch";
 import { formatDuration, formatTimestamp } from "@/utils/format";
@@ -78,6 +79,8 @@ export function VisitDetailPanel() {
     ["Focus spans", detail.focus_spans.length],
   ];
 
+  const copyLabel = detail.markdown ? "Copy Markdown" : "Copy URL";
+
   const deleteVisit = async () => {
     await api.deleteVisit(detail.id);
     setSelectedId(null);
@@ -87,7 +90,7 @@ export function VisitDetailPanel() {
 
   return (
     <aside className={PANEL} aria-label="Selected visit details">
-      <div className="flex shrink-0 items-center gap-2 border-b px-6 py-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-6 py-4">
         <a
           href={detail.url}
           target="_blank"
@@ -97,31 +100,48 @@ export function VisitDetailPanel() {
           Open URL
           <ExternalLink className="size-4" />
         </a>
-        <Button
-          variant="secondary"
-          className="h-9 px-3.5"
-          onClick={async () => {
-            await navigator.clipboard.writeText(detail.markdown || detail.url);
-            notify("Copied");
-          }}
-        >
-          <Copy className="size-4 text-muted-foreground" />
-          {detail.markdown ? "Copy Markdown" : "Copy URL"}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="secondary"
+                size="icon-lg"
+                aria-label={copyLabel}
+                onClick={async () => {
+                  await navigator.clipboard.writeText(detail.markdown || detail.url);
+                  notify("Copied");
+                }}
+              />
+            }
+          >
+            <Copy className="size-4" />
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{copyLabel}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          {/* The span takes the tooltip; the button inside already opens the dialog. */}
+          <TooltipTrigger render={<span className="ml-auto" />}>
+            <ConfirmDialog
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon-lg"
+                  aria-label="Delete visit"
+                  className="text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              }
+              title="Delete visit?"
+              description="Removes this visit, captured text, screenshot, and snapshot."
+              onConfirm={deleteVisit}
+            />
+          </TooltipTrigger>
+          <TooltipContent side="bottom">Delete visit</TooltipContent>
+        </Tooltip>
+        <Button variant="ghost" size="icon-lg" aria-label="Close details" onClick={() => setSelectedId(null)}>
+          <X className="size-4" />
         </Button>
-        <ConfirmDialog
-          trigger={
-            <Button
-              variant="ghost"
-              className="ml-auto h-9 gap-1.5 px-3 text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
-            >
-              <Trash2 className="size-4" />
-              Delete
-            </Button>
-          }
-          title="Delete visit?"
-          description="Removes this visit, captured text, screenshot, and snapshot."
-          onConfirm={deleteVisit}
-        />
       </div>
 
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-6">

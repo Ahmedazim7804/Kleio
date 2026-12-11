@@ -9,6 +9,8 @@ from server.auth import require_auth, require_dashboard
 from server.db import DATA_DIR, DOM_DIR, SCREENSHOTS_DIR, get_connection
 from server.models import (
     FocusSpanOut,
+    TimelineSpanOut,
+    TimelineVisitOut,
     TrailNodeOut,
     TrailRefOut,
     VisitDetailOut,
@@ -397,3 +399,45 @@ def list_trails(
 
     roots.sort(key=lambda r: r.opened_at, reverse=True)
     return roots
+
+
+@router.get(
+    "/timeline",
+    response_model=list[TimelineVisitOut],
+    dependencies=[Depends(require_auth)],
+)
+def timeline(from_ms: int, to_ms: int) -> list[TimelineVisitOut]:
+    """Visits open at any point inside [from_ms, to_ms), with their focus spans."""
+    overlaps = "v.opened_at < ? AND (v.closed_at IS NULL OR v.closed_at > ?)"
+    with get_connection() as conn:
+        visits = conn.execute(
+            f"""
+            SELECT v.id, COALESCE(NULLIF(p.title, ''), v.title) AS title,
+                   v.domain, v.url, v.opened_at, v.closed_at
+            FROM visits v
+            LEFT JOIN pages p ON p.visit_id = v.id
+            WHERE {overlaps}
+            ORDER BY v.opened_at
+            """,
+            (to_ms, from_ms),
+        ).fetchall()
+        spans = conn.execute(
+            f"""
+            SELECT fs.visit_id, fs.started_at, fs.ended_at
+            FROM focus_spans fs
+            JOIN visits v ON v.id = fs.visit_id
+            WHERE {overlaps} AND fs.started_at < ? AND fs.ended_at > ?
+            ORDER BY fs.started_at
+            """,
+            (to_ms, from_ms, to_ms, from_ms),
+        ).fetchall()
+
+    by_visit: dict[int, list[TimelineSpanOut]] = {}
+    for s in spans:
+        by_visit.setdefault(s["visit_id"], []).append(
+            TimelineSpanOut(started_at=s["started_at"], ended_at=s["ended_at"])
+        )
+    return [
+        TimelineVisitOut(**dict(v), focus_spans=by_visit.get(v["id"], []))
+        for v in visits
+    ]

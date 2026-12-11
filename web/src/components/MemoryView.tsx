@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Clock, Search, X } from "lucide-react";
 
 import { api, type VisitSummary } from "@/api";
-import { Empty } from "@/components/shared";
+import { displayTitle, Empty, LetterIcon } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -53,39 +53,49 @@ function FilterSelect({
   );
 }
 
+// Captured text carries markdown noise that reads badly in a two-line preview.
+const cleanSnippet = (text: string) =>
+  text.replace(/(==)?\\?\[Highlight (start|end)\\?\](==)?|\*\*|#{1,6} /g, "").replace(/\s+/g, " ").trim();
+
 function VisitCard({ visit, selected, onClick }: { visit: VisitSummary; selected: boolean; onClick: () => void }) {
+  // The group header already says Today/Yesterday.
+  const time = formatTimestamp(visit.opened_at).replace(/^(Today|Yesterday), /, "");
+  const snippet = cleanSnippet(visit.snippet);
+
   return (
     <button
       type="button"
       onClick={onClick}
       className={cn(
-        "grid w-full cursor-pointer gap-4 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-accent/70",
-        visit.has_screenshot && "grid-cols-[148px_minmax(0,1fr)] max-sm:grid-cols-1",
+        "flex w-full cursor-pointer gap-4 rounded-xl border bg-card px-4 py-3.5 text-left transition-colors hover:border-foreground/20 hover:bg-accent/70 @max-md:flex-col",
         selected && "border-kleio/60 bg-accent ring-1 ring-kleio/25",
       )}
     >
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <LetterIcon domain={visit.domain} />
+          <span className="truncate">{visit.domain}</span>
+          <span className="ml-auto flex shrink-0 items-center gap-2.5 tabular-nums">
+            {visit.focus_ms >= 1000 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-kleio/15 px-2 py-0.5 text-kleio">
+                <Clock className="size-3" />
+                {formatDuration(visit.focus_ms)}
+              </span>
+            )}
+            {time}
+          </span>
+        </div>
+        <div className="truncate text-[15px] font-semibold tracking-tight">{displayTitle(visit)}</div>
+        {snippet && <p className="line-clamp-2 text-[13.5px] leading-relaxed text-muted-foreground">{snippet}</p>}
+      </div>
       {visit.has_screenshot && (
         <img
           src={`/visits/${visit.id}/screenshot`}
           alt=""
           loading="lazy"
-          className="h-[104px] w-[148px] rounded-lg border bg-secondary object-cover object-top max-sm:h-40 max-sm:w-full"
+          className="h-[84px] w-[132px] shrink-0 self-center rounded-lg border bg-secondary object-cover object-top @max-md:h-36 @max-md:w-full"
         />
       )}
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <div className="truncate text-base font-semibold tracking-tight">{visit.title || visit.url}</div>
-        <div className="text-[13.5px] text-muted-foreground">{visit.domain}</div>
-        {visit.snippet && (
-          <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-foreground/85">{visit.snippet}</p>
-        )}
-        <div className="mt-auto flex items-center gap-3.5 pt-1.5 text-[13px] text-muted-foreground tabular-nums">
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="size-3.5" />
-            {formatDuration(visit.focus_ms)}
-          </span>
-          <span>{formatTimestamp(visit.opened_at)}</span>
-        </div>
-      </div>
     </button>
   );
 }
@@ -121,9 +131,6 @@ export function MemoryView() {
       setVisits((prev) => (offset ? [...prev, ...res.items] : res.items));
       setTotal(res.total);
       setDomains(res.domains);
-      if (!offset) {
-        setSelectedId((id) => (res.items.some((v) => v.id === id) ? id : (res.items[0]?.id ?? null)));
-      }
     } finally {
       setLoading(false);
     }
@@ -150,7 +157,7 @@ export function MemoryView() {
       className={cn("flex h-full flex-col overflow-hidden", activeView !== "memory" && "hidden")}
       aria-label="Memory"
     >
-      <header className="flex shrink-0 flex-col gap-3.5 border-b px-7 pt-5 pb-4">
+      <header className="flex shrink-0 flex-col gap-3.5 border-b px-7 pt-5 pb-4 @max-md:px-4">
         <div className="relative flex items-center">
           <Search className="pointer-events-none absolute left-3.5 size-[18px] text-muted-foreground" />
           <Input
@@ -195,12 +202,12 @@ export function MemoryView() {
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-7 pt-5 pb-9">
+      <div className="flex-1 overflow-y-auto px-7 pt-5 pb-9 @max-md:px-4">
         {visits.length === 0 && <Empty>{loading ? "Loading…" : "No visits found."}</Empty>}
 
         <div className="flex flex-col gap-6">
           {[...groups].map(([label, items]) => (
-            <div key={label} className="flex flex-col gap-3">
+            <div key={label} className="flex flex-col gap-2.5">
               <div className="pl-0.5 text-[13px] font-semibold text-muted-foreground">{label}</div>
               {items.map((v) => (
                 <VisitCard key={v.id} visit={v} selected={v.id === selectedId} onClick={() => setSelectedId(v.id)} />
