@@ -13,7 +13,17 @@ export default defineConfig({
     silentOnError: false,
     forwardErrors: true,
   },
-  manifest: {
+  manifest: ({ browser }) => ({
+    ...(browser === "firefox" && {
+      browser_specific_settings: {
+        gecko: {
+          id: "kleio@tehoy",
+          data_collection_permissions: {
+            required: ["browsingActivity", "websiteContent"],
+          },
+        },
+      },
+    }),
     permissions: [
       "tabs",
       "downloads",
@@ -26,5 +36,5 @@ export default defineConfig({
       "scripting",
     ],
     host_permissions: ["<all_urls>"],
-  },
+  }),
 });
