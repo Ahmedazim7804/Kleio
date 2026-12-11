@@ -1,10 +1,32 @@
 import DOMPurify from "dompurify";
 import Defuddle, { type DefuddleResponse } from "defuddle/full";
 
+function settled(quietMs = 1000, maxMs = 8000) {
+  return new Promise<void>((resolve) => {
+    let quiet = setTimeout(done, quietMs);
+    const cap = setTimeout(done, maxMs);
+    const observer = new MutationObserver(() => {
+      clearTimeout(quiet);
+      quiet = setTimeout(done, quietMs);
+    });
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    function done() {
+      observer.disconnect();
+      clearTimeout(quiet);
+      clearTimeout(cap);
+      resolve();
+    }
+  });
+}
+
 export default defineContentScript({
   matches: ["<all_urls>"],
   runAt: "document_idle",
-  main() {
+  main(ctx) {
     async function readPage() {
       const url = location.href;
 
@@ -47,5 +69,10 @@ export default defineContentScript({
     }
 
     readPage();
+
+    ctx.addEventListener(window, "wxt:locationchange", async ({ newUrl }) => {
+      await settled();
+      if (location.href === newUrl.href) readPage();
+    });
   },
 });
