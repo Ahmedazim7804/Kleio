@@ -1,6 +1,6 @@
 {
   "name": "Kleio",
-  "version": "0.0.1",
+  "version": "0.0.3",
   "author": "tehoy",
   "description": "Turn your browsing history into a searchable, markdown-based knowledge base.",
   "type": "module",
