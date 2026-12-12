@@ -10,6 +10,7 @@ import {
   noteTransition,
   recover,
   savePageContent,
+  setHidden,
   syncFocus,
   updateTitle,
 } from "@/utils/tracker";
@@ -52,9 +53,9 @@ export default defineBackground(() => {
   });
 
   browser.tabs.onActivated.addListener(sync);
-  browser.windows.onFocusChanged.addListener(sync);
-  browser.idle.setDetectionInterval(IDLE_SECONDS);
-  browser.idle.onStateChanged.addListener(sync);
+  browser.windows?.onFocusChanged.addListener(sync);
+  browser.idle?.setDetectionInterval(IDLE_SECONDS);
+  browser.idle?.onStateChanged.addListener(sync);
 
   browser.runtime.onStartup.addListener(() =>
     enqueue(() => recover(false), true),
@@ -83,5 +84,7 @@ export default defineBackground(() => {
 
     if (msg?.type === "pagecontent")
       enqueue(() => savePageContent(tabId, msg.data), true);
+    else if (msg?.type === "visibility")
+      enqueue(() => setHidden(tabId, msg.hidden), true);
   });
 });

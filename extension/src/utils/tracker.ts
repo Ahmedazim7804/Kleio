@@ -21,10 +21,11 @@ type State = {
   openedFrom: Record<number, number>;
   fresh: Record<number, boolean>; // last load was typed/bookmark, not a link
   focus: { visitId: number; spanId: number; extendedAt: number } | null;
+  hidden: Record<number, boolean>;
 };
 
 export const state = storage.defineItem<State>("session:state", {
-  fallback: { tabs: {}, openedFrom: {}, fresh: {}, focus: null },
+  fallback: { tabs: {}, openedFrom: {}, fresh: {}, focus: null, hidden: {} },
 });
 const lastAlive = storage.defineItem<number | null>("local:lastAlive", {
   fallback: null,
@@ -106,6 +107,14 @@ export async function closeTab(tabId: number) {
   delete s.tabs[tabId];
   delete s.openedFrom[tabId];
   delete s.fresh[tabId];
+  delete s.hidden[tabId];
+  await state.setValue(s);
+  await syncFocus();
+}
+
+export async function setHidden(tabId: number, hidden: boolean) {
+  const s = await state.getValue();
+  s.hidden[tabId] = hidden;
   await state.setValue(s);
   await syncFocus();
 }
@@ -134,12 +143,23 @@ export async function savePageContent(
   await createPageContent({ visitId: visit.visitId, ...page });
 }
 
+const isMobile =
+  /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent) ||
+  navigator.maxTouchPoints > 0;
+
 async function viewedTab(s: State) {
-  const win = await browser.windows.getLastFocused().catch(() => null);
-  if (!win?.focused) return null;
-  const [tab] = await browser.tabs.query({ active: true, windowId: win.id });
+  const win = await browser.windows?.getLastFocused().catch(() => null);
+  if (!isMobile && !win?.focused) return null;
+  const [tab] = await browser.tabs.query(
+    win?.id !== undefined
+      ? { active: true, windowId: win.id }
+      : { active: true, currentWindow: true },
+  );
   if (tab?.id === undefined) return null;
-  const idle = await browser.idle.queryState(IDLE_SECONDS);
+  const idle =
+    (await browser.idle?.queryState(IDLE_SECONDS).catch(() => null)) ??
+    "active";
+  if (s.hidden[tab.id]) return null;
   if (idle === "locked" || (idle === "idle" && !tab.audible)) return null;
   return s.tabs[tab.id] ?? null;
 }

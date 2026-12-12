@@ -68,6 +68,14 @@ export default defineContentScript({
       });
     }
 
+    const reportVisibility = () =>
+      browser.runtime.sendMessage({
+        type: "visibility",
+        hidden: document.hidden,
+      });
+    reportVisibility();
+    ctx.addEventListener(document, "visibilitychange", reportVisibility);
+
     readPage();
 
     ctx.addEventListener(window, "wxt:locationchange", async ({ newUrl }) => {
